@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fractured Story Master - Grade X English</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Bungee&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+            color: white;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        .title-font { font-family: 'Bungee', cursive; }
+        .game-container {
+            position: relative;
+            height: 500px;
+            border: 4px solid #4f46e5;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .block {
+            position: absolute;
+            transition: top 0.1s linear;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 10px;
+            box-sizing: border-box;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            font-weight: 600;
+            font-size: 0.85rem;
+            line-height: 1.2;
+        }
+        .slot {
+            width: 100%;
+            height: 100px;
+            border: 2px dashed #6366f1;
+            margin-bottom: 10px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+            transition: all 0.3s;
+            font-size: 0.75rem;
+            color: #818cf8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .slot.filled {
+            border-style: solid;
+            background: rgba(16, 185, 129, 0.2);
+            border-color: #10b981;
+            color: white;
+        }
+        .correct-anim {
+            animation: pulse 0.5s ease-in-out infinite alternate;
+        }
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-6">
+            <h1 class="title-font text-4xl md:text-5xl text-yellow-400 drop-shadow-lg">FRACTURED STORY</h1>
+            <p class="text-indigo-200 mt-2">Level Up Your Narrative Skills!</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Sidebar Info -->
+            <div class="bg-indigo-900/50 p-6 rounded-2xl border border-indigo-500/30">
+                <div class="mb-6">
+                    <h2 class="text-xl font-bold mb-2">Instructions</h2>
+                    <p class="text-sm text-indigo-100 leading-relaxed">
+                        Cerita yang jatuh adalah <strong>Fractured Stories</strong>. Klik/Tap kalimat yang jatuh untuk menaruhnya ke urutan yang benar (Orientation → Complication → Resolution).
+                    </p>
+                </div>
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center bg-indigo-800/50 p-3 rounded-xl">
+                        <span>Score:</span>
+                        <span id="score" class="text-2xl font-bold text-yellow-400">0</span>
+                    </div>
+                    <div class="flex justify-between items-center bg-indigo-800/50 p-3 rounded-xl">
+                        <span>Level:</span>
+                        <span id="level" class="text-2xl font-bold text-cyan-400">1/5</span>
+                    </div>
+                </div>
+                <button id="startBtn" class="w-full mt-6 bg-yellow-500 hover:bg-yellow-400 text-indigo-900 font-bold py-3 px-6 rounded-xl transition-all shadow-xl active:scale-95">
+                    START GAME
+                </button>
+            </div>
+
+            <!-- Game Board -->
+            <div class="md:col-span-2 relative">
+                <!-- Drop Zones -->
+                <div class="absolute inset-0 flex flex-col justify-end p-4 pointer-events-none">
+                    <div id="slot-2" class="slot">Resolution (Ending)</div>
+                    <div id="slot-1" class="slot">Complication (Problem)</div>
+                    <div id="slot-0" class="slot">Orientation (Intro)</div>
+                </div>
+                <!-- Interaction Area -->
+                <div id="gameCanvas" class="game-container">
+                    <!-- Blocks will fall here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div id="modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+        <div class="bg-indigo-900 border-2 border-indigo-400 p-8 rounded-3xl max-w-md w-full text-center">
+            <h2 id="modalTitle" class="title-font text-3xl text-yellow-400 mb-4">AWESOME!</h2>
+            <p id="modalMsg" class="mb-6 text-indigo-100">You've completed the story correctly.</p>
+            <button id="modalBtn" class="bg-cyan-500 hover:bg-cyan-400 text-white font-bold py-3 px-8 rounded-xl transition-all">
+                NEXT LEVEL
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const STORIES = [
+            {
+                title: "The Tech-Savvy Cinderella",
+                parts: [
+                    { id: 0, text: "Once upon a time in a modern city, Ella lived with her stepmother who always changed the Wi-Fi password to bully her.", category: "Orientation" },
+                    { id: 1, text: "One night, Ella couldn't join the grand e-sport tournament because her laptop was hacked by her stepsisters.", category: "Complication" },
+                    { id: 2, text: "However, her fairy god-coder recovered the system, and Ella won the tournament using a secret alias.", category: "Resolution" }
+                ],
+                color: "#f59e0b"
+            },
+            {
+                title: "The Friendly Big Bad Wolf",
+                parts: [
+                    { id: 0, text: "In a forest, there was a wolf who loved baking cookies. He wanted to visit Grandma to share his new recipe.", category: "Orientation" },
+                    { id: 1, text: "Suddenly, a girl in a red hood thought he was scary and started chasing the wolf with a wooden stick.", category: "Complication" },
+                    { id: 2, text: "They eventually talked it out, and now the wolf and Red Riding Hood open a bakery together.", category: "Resolution" }
+                ],
+                color: "#10b981"
+            },
+            {
+                title: "Snow White the Athlete",
+                parts: [
+                    { id: 0, text: "Snow White was the fastest sprinter in the kingdom, but her stepmother wanted to be the champion instead.", category: "Orientation" },
+                    { id: 1, text: "The stepmother gave her a poison protein shake right before the final race, making Snow White fall asleep.", category: "Complication" },
+                    { id: 2, text: "A famous coach found her, gave her an antidote, and she broke the world record in the 100m sprint.", category: "Resolution" }
+                ],
+                color: "#3b82f6"
+            },
+            {
+                title: "The Lazy Sleeping Beauty",
+                parts: [
+                    { id: 0, text: "Princess Aurora was cursed to sleep for 100 years, but she actually enjoyed the long nap very much.", category: "Orientation" },
+                    { id: 1, text: "A prince came to wake her up with a kiss, but Aurora put on her noise-canceling headphones to keep sleeping.", category: "Complication" },
+                    { id: 2, text: "The prince realized she just needed rest, so he built a 'Do Not Disturb' sign and let her sleep in peace.", category: "Resolution" }
+                ],
+                color: "#8b5cf6"
+            },
+            {
+                title: "The Three Little Pigs: Civil Engineers",
+                parts: [
+                    { id: 0, text: "Three pigs were professional architects building a high-tech fortress made of carbon-fiber blocks.", category: "Orientation" },
+                    { id: 1, text: "A wolf came to blow the house down, but he blew so hard that he accidentally inflated his own lungs like a balloon.", category: "Complication" },
+                    { id: 2, text: "The pigs helped the wolf floating in the air and hired him as their wind turbine power source.", category: "Resolution" }
+                ],
+                color: "#ec4899"
+            }
+        ];
+
+        let currentLevel = 0;
+        let score = 0;
+        let gameActive = false;
+        let blocks = [];
+        let slots = [null, null, null];
+        const gameCanvas = document.getElementById('gameCanvas');
+        const startBtn = document.getElementById('startBtn');
+        const scoreEl = document.getElementById('score');
+        const levelEl = document.getElementById('level');
+        const modal = document.getElementById('modal');
+        const modalBtn = document.getElementById('modalBtn');
+
+        function createBlock(data, delay) {
+            const block = document.createElement('div');
+            block.className = 'block';
+            block.style.width = '240px';
+            block.style.height = '80px';
+            block.style.left = Math.random() * (gameCanvas.clientWidth - 240) + 'px';
+            block.style.top = '-100px';
+            block.style.backgroundColor = STORIES[currentLevel].color;
+            block.innerHTML = data.text;
+            block.dataset.id = data.id;
+            
+            gameCanvas.appendChild(block);
+            
+            let pos = -100;
+            const speed = 1 + (currentLevel * 0.5);
+            
+            const fallInterval = setInterval(() => {
+                if (!gameActive) {
+                    clearInterval(fallInterval);
+                    return;
+                }
+                
+                pos += speed;
+                block.style.top = pos + 'px';
+                
+                if (pos > gameCanvas.clientHeight) {
+                    clearInterval(fallInterval);
+                    if (block.parentNode) {
+                        block.remove();
+                        // Respawn if not caught
+                        if (gameActive) createBlock(data, 0);
+                    }
+                }
+            }, 20);
+
+            block.onclick = () => {
+                if (!gameActive) return;
+                placeInSlot(data, block, fallInterval);
+            };
+
+            return block;
+        }
+
+        function placeInSlot(data, block, interval) {
+            // Find first empty slot
+            let targetSlotIdx = -1;
+            for(let i=0; i<3; i++) {
+                if(!slots[i]) {
+                    targetSlotIdx = i;
+                    break;
+                }
+            }
+
+            if(targetSlotIdx === -1) return; // All slots full
+
+            clearInterval(interval);
+            block.remove();
+            
+            const slotEl = document.getElementById(`slot-${targetSlotIdx}`);
+            slotEl.innerHTML = `<strong>${data.category}:</strong> <br> ${data.text}`;
+            slotEl.classList.add('filled');
+            slotEl.style.backgroundColor = STORIES[currentLevel].color;
+            
+            slots[targetSlotIdx] = data.id;
+            checkLevelProgress();
+        }
+
+        function checkLevelProgress() {
+            // Check if 3 slots are filled
+            if (slots.every(s => s !== null)) {
+                gameActive = false;
+                
+                // Validate sequence: 0, 1, 2
+                if (slots[0] === 0 && slots[1] === 1 && slots[2] === 2) {
+                    score += 100;
+                    scoreEl.innerText = score;
+                    showModal("CORRECT!", "You've successfully reconstructed the fractured story.");
+                } else {
+                    showModal("WRONG ORDER", "The narrative structure was incorrect. Let's try again!", true);
+                }
+            }
+        }
+
+        function showModal(title, msg, isRetry = false) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalMsg').innerText = msg;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            if (isRetry) {
+                modalBtn.innerText = "TRY AGAIN";
+            } else if (currentLevel >= STORIES.length - 1) {
+                modalBtn.innerText = "VIEW FINAL SCORE";
+            } else {
+                modalBtn.innerText = "NEXT LEVEL";
+            }
+        }
+
+        modalBtn.onclick = () => {
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+            
+            const isRetry = document.getElementById('modalTitle').innerText === "WRONG ORDER";
+            
+            if (isRetry) {
+                startLevel();
+            } else {
+                if (currentLevel >= STORIES.length - 1) {
+                    alert(`Congratulations! Final Score: ${score}`);
+                    location.reload();
+                } else {
+                    currentLevel++;
+                    levelEl.innerText = `${currentLevel + 1}/5`;
+                    startLevel();
+                }
+            }
+        };
+
+        function startLevel() {
+            gameActive = true;
+            gameCanvas.innerHTML = '';
+            slots = [null, null, null];
+            
+            // Reset slot UI
+            const names = ["Orientation", "Complication", "Resolution"];
+            for(let i=0; i<3; i++) {
+                const s = document.getElementById(`slot-${i}`);
+                s.classList.remove('filled');
+                s.style.backgroundColor = '';
+                s.innerHTML = `${names[i]} (Click a falling block)`;
+            }
+
+            // Shuffle parts so they fall randomly
+            const shuffled = [...STORIES[currentLevel].parts].sort(() => Math.random() - 0.5);
+            
+            shuffled.forEach((part, index) => {
+                setTimeout(() => {
+                    if (gameActive) createBlock(part);
+                }, index * 2000);
+            });
+        }
+
+        startBtn.onclick = () => {
+            startBtn.style.display = 'none';
+            startLevel();
+        };
+
+        // Window resize handling
+        window.onresize = () => {
+            // Re-adjust game elements if needed
+        };
+
+    </script>
+</body>
+</html>
